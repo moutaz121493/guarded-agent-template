@@ -4,9 +4,28 @@
 [![ARM64 Ready](https://img.shields.io/badge/ARM64-Raspberry_Pi_5-45e08f?style=flat-square)](https://www.raspberrypi.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-4fd1ff?style=flat-square)](LICENSE)
 
-A **measurable, bounded Agentic AI microservice template** built with embedded-engineering discipline: explicit step limits, atomic SQLite cost caps, Human-in-the-Loop (HITL) approval gates for mutating tools, prompt-injection screening, and an automated CI evaluation harness.
+An LLM agent service you can leave running unattended. It has hard step and cost limits, and it **cannot change
+anything without a human typing an approval code**. Prompt injection is screened before any token is spent, and
+every push runs an eval set in CI.
 
-Designed to run in **<100 MB RAM** on a Raspberry Pi 5 and plug directly into [`pi-n8n-ai-stack`](https://github.com/moutaz121493/pi-n8n-ai-stack) and [`whatsapp-agent-kit`](https://github.com/moutaz121493/whatsapp-agent-kit).
+It comes from automotive test work: a system you can't bound and measure isn't finished.
+
+### Measured in production
+
+It runs 24/7 on the author's Raspberry Pi 5 (4 GB). These are its own numbers from `GET /v1/stats?days=30`
+(Groq free tier, 26 Nov – 4 Dec 2026):
+
+| Metric | Value |
+| :--- | :--- |
+| Runs | 51 (37 completed, 5 paused for approval, 7 ignored without the admin keyword, 2 injection attempts blocked) |
+| End-to-end latency | p50 **0.91 s** · p95 **2.38 s** |
+| Planner latency | p50 0.46 s · p95 0.83 s |
+| Memory | **39 MB** used of a 128 MB container limit |
+| LLM cost | **$0.00** (budget ledger enforced; free tier) |
+| CI evals | 12/12 EN/DE/AR cases; the build fails below 100 % |
+
+Works on its own, or behind [`whatsapp-agent-kit`](https://github.com/moutaz121493/whatsapp-agent-kit) and
+[`pi-n8n-ai-stack`](https://github.com/moutaz121493/pi-n8n-ai-stack).
 
 ## Architecture
 
@@ -49,7 +68,7 @@ curl -s -X POST http://127.0.0.1:8081/v1/run \
 
 ## Running it for real
 
-The author runs this template 24/7 on a Raspberry Pi 5 (4 GB) next to his homelab:
+Production configuration on the Pi:
 
 - `AGENT_PROVIDER=groq` (OpenAI-compatible, Groq free tier, `openai/gpt-oss-20b`), `LLM_ANSWER=1` for answers in English, German or Arabic.
 - `HEALTH_SNAPSHOT_DIR` points at a **read-only** mount of the Uptime Kuma status export, so health answers use real monitors. The agent has no Docker socket.
